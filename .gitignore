@@ -1,0 +1,41 @@
+# Dependencies and build outputs
+node_modules/
+build/
+dist/
+dist-server/
+coverage/
+
+# Environment variables (keep template only)
+.env
+.env.*
+!.env.example
+
+# Secrets, private keys, and cloud/service-account credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.secret
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
+service-account.json
+credentials.json
+
+# Firebase project-specific config & local CLI logs (keep example template only)
+firebase-applet-config.json
+!firebase-applet-config.example.json
+google-services.json
+GoogleService-Info.plist
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+
+# OS, logs, and editor files
+.DS_Store
+*.log
+.vscode/
+.idea/
+*.swp
+

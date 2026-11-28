@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "AssessmentRecord": {
+      "title": "AssessmentRecord",
+      "description": "Persisted post-submission conceptual diagnostic assessment evaluation owned by an authenticated learner. Never stores pre-submission answer keys or unselected distractor diagnostics.",
+      "type": "object",
+      "properties": {
+        "assessmentId": {
+          "type": "string",
+          "description": "Unique UUID identifier of the diagnostic assessment.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authenticated learner who owns this evaluation.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "description": "Subject or topic evaluated in this diagnostic assessment.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "Calibrated difficulty tier.",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "context": {
+          "type": "string",
+          "description": "Learning context for which the assessment was configured.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "referenceFileNames": {
+          "type": "array",
+          "description": "Optional list of up to 3 reference PDF filenames attached during generation."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions evaluated."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of questions answered correctly."
+        },
+        "incorrectCount": {
+          "type": "integer",
+          "description": "Number of questions answered incorrectly."
+        },
+        "accuracyPercentage": {
+          "type": "integer",
+          "description": "Overall accuracy percentage from 0 to 100."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 timestamp when the server graded this assessment.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp recorded when the document was persisted."
+        },
+        "status": {
+          "type": "string",
+          "description": "Terminal submission status of the persisted assessment record.",
+          "enum": ["submitted"]
+        },
+        "results": {
+          "type": "array",
+          "description": "Graded question results including learner choice, correct answer, explanation, and selected-option misconception diagnosis."
+        },
+        "conceptInsights": {
+          "type": "object",
+          "description": "Summary of demonstrated concepts, concepts needing attention, and revision priorities."
+        },
+        "learningPath": {
+          "type": "array",
+          "description": "Server-derived prioritized learning path targeting up to 3 concepts."
+        }
+      },
+      "required": [
+        "assessmentId",
+        "ownerId",
+        "topic",
+        "difficulty",
+        "context",
+        "totalQuestions",
+        "correctCount",
+        "incorrectCount",
+        "accuracyPercentage",
+        "submittedAt",
+        "createdAt",
+        "status",
+        "results",
+        "conceptInsights",
+        "learningPath"
+      ]
+    },
+    "AdaptiveReportRecord": {
+      "title": "AdaptiveReportRecord",
+      "description": "Persisted post-submission adaptive practice evaluation report linked to a parent diagnostic AssessmentRecord.",
+      "type": "object",
+      "properties": {
+        "adaptiveAssessmentId": {
+          "type": "string",
+          "description": "Unique UUID identifier of the adaptive reassessment.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "originalAssessmentId": {
+          "type": "string",
+          "description": "UUID identifier of the parent diagnostic AssessmentRecord.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authenticated learner who owns both the parent assessment and this adaptive report.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "description": "Topic practiced in this adaptive session.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "Calibrated difficulty tier.",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "context": {
+          "type": "string",
+          "description": "Learning context inherited from the parent diagnostic assessment.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of adaptive questions evaluated."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of adaptive questions answered correctly."
+        },
+        "incorrectCount": {
+          "type": "integer",
+          "description": "Number of adaptive questions answered incorrectly."
+        },
+        "accuracyPercentage": {
+          "type": "integer",
+          "description": "Adaptive session accuracy percentage from 0 to 100."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 timestamp when the server graded this adaptive session.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp recorded when the document was persisted."
+        },
+        "status": {
+          "type": "string",
+          "description": "Terminal submission status of the persisted adaptive report.",
+          "enum": ["submitted"]
+        },
+        "results": {
+          "type": "array",
+          "description": "Graded adaptive question results."
+        },
+        "conceptComparisons": {
+          "type": "array",
+          "description": "Before-and-after concept mastery comparisons against the initial diagnostic."
+        },
+        "remainingMisconceptionCount": {
+          "type": "integer",
+          "description": "Count of remaining likely misconceptions after adaptive practice."
+        },
+        "overallSummary": {
+          "type": "string",
+          "description": "Server-generated summary of adaptive practice outcomes.",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "canGenerateAnotherPractice": {
+          "type": "boolean",
+          "description": "Whether another adaptive session remained available when this report was generated."
+        }
+      },
+      "required": [
+        "adaptiveAssessmentId",
+        "originalAssessmentId",
+        "ownerId",
+        "topic",
+        "difficulty",
+        "context",
+        "totalQuestions",
+        "correctCount",
+        "incorrectCount",
+        "accuracyPercentage",
+        "submittedAt",
+        "createdAt",
+        "status",
+        "results",
+        "conceptComparisons",
+        "remainingMisconceptionCount",
+        "overallSummary",
+        "canGenerateAnotherPractice"
+      ]
+    }
+  },
+  "firestore": {
+    "/assessments/{assessmentId}": {
+      "schema": {
+        "$ref": "#/entities/AssessmentRecord"
+      },
+      "description": "Submitted diagnostic assessment evaluations owned by individual authenticated learners."
+    },
+    "/assessments/{assessmentId}/adaptiveReports/{adaptiveAssessmentId}": {
+      "schema": {
+        "$ref": "#/entities/AdaptiveReportRecord"
+      },
+      "description": "Submitted adaptive practice evaluation reports linked to their parent diagnostic assessment."
+    }
+  }
+}

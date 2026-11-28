@@ -1,0 +1,321 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -----------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDifficulty(value) {
+      return value is string && value in ['beginner', 'intermediate', 'advanced'];
+    }
+
+    function isValidReferenceFileNames(data) {
+      return !('referenceFileNames' in data) || (
+        data.referenceFileNames is list &&
+        data.referenceFileNames.size() <= 3 &&
+        (
+          data.referenceFileNames.size() == 0 ||
+          (
+            data.referenceFileNames[0] is string &&
+            data.referenceFileNames[0].size() >= 1 &&
+            data.referenceFileNames[0].size() <= 120
+          )
+        )
+      );
+    }
+
+    function isValidConceptInsights(insights) {
+      return insights is map &&
+        insights.keys().hasAll([
+          'demonstratedConcepts',
+          'conceptsNeedingAttention',
+          'identifiedMisconceptionCount',
+          'revisionPriorities'
+        ]) &&
+        insights.keys().hasOnly([
+          'demonstratedConcepts',
+          'conceptsNeedingAttention',
+          'identifiedMisconceptionCount',
+          'revisionPriorities'
+        ]) &&
+        insights.demonstratedConcepts is list &&
+        insights.demonstratedConcepts.size() <= 10 &&
+        (insights.demonstratedConcepts.size() == 0 || (insights.demonstratedConcepts[0] is string && insights.demonstratedConcepts[0].size() <= 200)) &&
+        insights.conceptsNeedingAttention is list &&
+        insights.conceptsNeedingAttention.size() <= 10 &&
+        (insights.conceptsNeedingAttention.size() == 0 || (insights.conceptsNeedingAttention[0] is string && insights.conceptsNeedingAttention[0].size() <= 200)) &&
+        insights.identifiedMisconceptionCount is int &&
+        insights.identifiedMisconceptionCount >= 0 &&
+        insights.identifiedMisconceptionCount <= 10 &&
+        insights.revisionPriorities is list &&
+        insights.revisionPriorities.size() <= 10 &&
+        (insights.revisionPriorities.size() == 0 || insights.revisionPriorities[0] is map);
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprint: AssessmentRecord
+    // -----------------------------------------------------------------------
+    function isValidAssessmentRecord(data, assessmentId) {
+      return data.keys().hasAll([
+          'assessmentId',
+          'ownerId',
+          'topic',
+          'difficulty',
+          'context',
+          'totalQuestions',
+          'correctCount',
+          'incorrectCount',
+          'accuracyPercentage',
+          'submittedAt',
+          'createdAt',
+          'status',
+          'results',
+          'conceptInsights',
+          'learningPath'
+        ]) &&
+        data.keys().hasOnly([
+          'assessmentId',
+          'ownerId',
+          'topic',
+          'difficulty',
+          'context',
+          'referenceFileNames',
+          'totalQuestions',
+          'correctCount',
+          'incorrectCount',
+          'accuracyPercentage',
+          'submittedAt',
+          'createdAt',
+          'status',
+          'results',
+          'conceptInsights',
+          'learningPath'
+        ]) &&
+        isValidId(data.assessmentId) &&
+        data.assessmentId == assessmentId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.topic is string &&
+        data.topic.size() >= 2 &&
+        data.topic.size() <= 120 &&
+        isValidDifficulty(data.difficulty) &&
+        data.context is string &&
+        data.context.size() >= 2 &&
+        data.context.size() <= 160 &&
+        isValidReferenceFileNames(data) &&
+        data.totalQuestions is int &&
+        data.totalQuestions >= 1 &&
+        data.totalQuestions <= 10 &&
+        data.correctCount is int &&
+        data.correctCount >= 0 &&
+        data.correctCount <= data.totalQuestions &&
+        data.incorrectCount is int &&
+        data.incorrectCount >= 0 &&
+        data.incorrectCount <= data.totalQuestions &&
+        data.correctCount + data.incorrectCount == data.totalQuestions &&
+        data.accuracyPercentage is int &&
+        data.accuracyPercentage >= 0 &&
+        data.accuracyPercentage <= 100 &&
+        data.submittedAt is string &&
+        data.submittedAt.size() >= 1 &&
+        data.submittedAt.size() <= 64 &&
+        data.createdAt == request.time &&
+        data.status is string &&
+        data.status == 'submitted' &&
+        data.results is list &&
+        data.results.size() >= 1 &&
+        data.results.size() <= 10 &&
+        data.results[0] is map &&
+        isValidConceptInsights(data.conceptInsights) &&
+        data.learningPath is list &&
+        data.learningPath.size() <= 5 &&
+        (data.learningPath.size() == 0 || data.learningPath[0] is map);
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprint: AdaptiveReportRecord
+    // -----------------------------------------------------------------------
+    function isValidAdaptiveReportRecord(data, assessmentId, adaptiveAssessmentId) {
+      return data.keys().hasAll([
+          'adaptiveAssessmentId',
+          'originalAssessmentId',
+          'ownerId',
+          'topic',
+          'difficulty',
+          'context',
+          'totalQuestions',
+          'correctCount',
+          'incorrectCount',
+          'accuracyPercentage',
+          'submittedAt',
+          'createdAt',
+          'status',
+          'results',
+          'conceptComparisons',
+          'remainingMisconceptionCount',
+          'overallSummary',
+          'canGenerateAnotherPractice'
+        ]) &&
+        data.keys().hasOnly([
+          'adaptiveAssessmentId',
+          'originalAssessmentId',
+          'ownerId',
+          'topic',
+          'difficulty',
+          'context',
+          'totalQuestions',
+          'correctCount',
+          'incorrectCount',
+          'accuracyPercentage',
+          'submittedAt',
+          'createdAt',
+          'status',
+          'results',
+          'conceptComparisons',
+          'remainingMisconceptionCount',
+          'overallSummary',
+          'canGenerateAnotherPractice'
+        ]) &&
+        isValidId(data.adaptiveAssessmentId) &&
+        data.adaptiveAssessmentId == adaptiveAssessmentId &&
+        isValidId(data.originalAssessmentId) &&
+        data.originalAssessmentId == assessmentId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.topic is string &&
+        data.topic.size() >= 2 &&
+        data.topic.size() <= 120 &&
+        isValidDifficulty(data.difficulty) &&
+        data.context is string &&
+        data.context.size() >= 2 &&
+        data.context.size() <= 160 &&
+        data.totalQuestions is int &&
+        data.totalQuestions >= 1 &&
+        data.totalQuestions <= 10 &&
+        data.correctCount is int &&
+        data.correctCount >= 0 &&
+        data.correctCount <= data.totalQuestions &&
+        data.incorrectCount is int &&
+        data.incorrectCount >= 0 &&
+        data.incorrectCount <= data.totalQuestions &&
+        data.correctCount + data.incorrectCount == data.totalQuestions &&
+        data.accuracyPercentage is int &&
+        data.accuracyPercentage >= 0 &&
+        data.accuracyPercentage <= 100 &&
+        data.submittedAt is string &&
+        data.submittedAt.size() >= 1 &&
+        data.submittedAt.size() <= 64 &&
+        data.createdAt == request.time &&
+        data.status is string &&
+        data.status == 'submitted' &&
+        data.results is list &&
+        data.results.size() >= 1 &&
+        data.results.size() <= 10 &&
+        data.results[0] is map &&
+        data.conceptComparisons is list &&
+        data.conceptComparisons.size() >= 1 &&
+        data.conceptComparisons.size() <= 5 &&
+        data.conceptComparisons[0] is map &&
+        data.remainingMisconceptionCount is int &&
+        data.remainingMisconceptionCount >= 0 &&
+        data.remainingMisconceptionCount <= 10 &&
+        data.overallSummary is string &&
+        data.overallSummary.size() >= 1 &&
+        data.overallSummary.size() <= 1200 &&
+        data.canGenerateAnotherPractice is bool;
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /assessments/{assessmentId}
+    // -----------------------------------------------------------------------
+    match /assessments/{assessmentId} {
+      allow get: if isSignedIn() &&
+        isValidId(assessmentId) &&
+        isOwner(existing().ownerId);
+
+      // Pillar 8: Enforce ownerId check directly against resource.data (no get/exists)
+      allow list: if isSignedIn() &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(assessmentId) &&
+        isValidAssessmentRecord(incoming(), assessmentId);
+
+      // Terminal immutable evaluation records cannot be mutated after submission
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(assessmentId) &&
+        isOwner(existing().ownerId);
+
+      // ---------------------------------------------------------------------
+      // Subcollection: /assessments/{assessmentId}/adaptiveReports/{adaptiveAssessmentId}
+      // ---------------------------------------------------------------------
+      match /adaptiveReports/{adaptiveAssessmentId} {
+        function isParentAssessmentOwner() {
+          return exists(/databases/$(database)/documents/assessments/$(assessmentId)) &&
+            get(/databases/$(database)/documents/assessments/$(assessmentId)).data.ownerId == request.auth.uid;
+        }
+
+        allow get: if isSignedIn() &&
+          isValidId(assessmentId) &&
+          isValidId(adaptiveAssessmentId) &&
+          isOwner(existing().ownerId) &&
+          isParentAssessmentOwner();
+
+        // Pillar 8: Enforce ownerId directly on resource.data without get() calls
+        allow list: if isSignedIn() &&
+          isValidId(assessmentId) &&
+          resource.data.ownerId == request.auth.uid;
+
+        // Pillar 10 evaluation order: Auth -> Static Validation -> Relational Master Gate
+        allow create: if isVerifiedUser() &&
+          isValidId(assessmentId) &&
+          isValidId(adaptiveAssessmentId) &&
+          isValidAdaptiveReportRecord(incoming(), assessmentId, adaptiveAssessmentId) &&
+          isParentAssessmentOwner();
+
+        // Terminal immutable adaptive reports cannot be mutated after submission
+        allow update: if false;
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(assessmentId) &&
+          isValidId(adaptiveAssessmentId) &&
+          isOwner(existing().ownerId) &&
+          isParentAssessmentOwner();
+      }
+    }
+  }
+}

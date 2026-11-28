@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules
+dist
+dist-server
+npm-debug.log*
+*.log
+coverage
+
+# Version control and editor files
+.git
+.gitignore
+.DS_Store
+.vscode
+.idea
+
+# Secrets, environment files, and credentials (never bake into images)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
+
+# Container build metadata and alternative lockfiles
+Dockerfile
+.dockerignore
+bun.lock
