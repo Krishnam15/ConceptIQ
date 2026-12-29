@@ -13,52 +13,52 @@ ConceptIQ is an AI-driven personalized learning platform designed to transform h
 
 Traditional learning platforms often provide the same learning materials and assessments to every student, regardless of their individual understanding or learning gaps.
 
-ConceptIQ addresses this limitation by using generative AI to evaluate a learner's understanding, identify knowledge gaps and misconceptions, and adapt subsequent learning experiences accordingly.
+ConceptIQ addresses this limitation by leveraging Google's Gemini models to evaluate a learner's understanding, identify knowledge gaps and misconceptions, and adapt subsequent learning experiences accordingly.
 
 Instead of simply measuring whether an answer is right or wrong, ConceptIQ aims to understand *why* a learner is struggling and use those insights to guide their next learning steps.
 
 ## ✨ Key Features
 
-- **Flexible Learning Input:** Start a learning session using text-based inputs or uploaded learning materials.
+- **Flexible Learning Input:** Start learning sessions using text-based inputs or uploaded learning materials.
 - **AI-Generated Assessments:** Generate contextualized assessments based on the learner's chosen subject and learning material.
 - **Knowledge Gap Identification:** Analyze assessment responses to identify areas where the learner needs improvement.
 - **Misconception Diagnosis:** Identify potential conceptual misunderstandings rather than relying solely on correctness scores.
-- **Adaptive Learning:** Adjust subsequent learning experiences based on identified knowledge gaps and misconceptions.
-- **Personalized Reassessment:** Generate follow-up assessments to evaluate understanding and track learning progress.
-- **Persistent Data Storage:** Use Firestore to maintain learning-session data and support continuity across sessions.
+- **Adaptive Learning:** Personalize subsequent learning activities based on identified knowledge gaps and misconceptions.
+- **Personalized Reassessment:** Generate follow-up assessments to evaluate conceptual understanding.
+- **Learning Progress:** Support a continuous feedback loop between assessment, evaluation, and adaptive learning.
 
 ## 🏗️ System Architecture
 
-ConceptIQ follows a full-stack architecture with a React-based frontend, a Node.js backend, Gemini-powered AI services, and Firestore for persistence.
+ConceptIQ follows a full-stack architecture consisting of a React-based frontend, a Node.js and Express backend, Gemini-powered AI services, and Google Cloud deployment infrastructure.
 
 ### Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React, TypeScript, Vite |
-| Backend | Node.js, TypeScript, Express |
-| AI Integration | Google Gemini API |
-| Database | Firebase Firestore |
+| Frontend | React 19, TypeScript, Vite |
+| Backend | Node.js 22, Express.js, TypeScript |
+| AI Integration | Google Gemini API, @google/genai |
+| Database Integration | Firebase / Firestore configuration |
 | Cloud Infrastructure | Google Cloud, Cloud Run |
-| Build | Vite, esbuild |
-| Package Management | Bun |
+| Build Tools | Vite, TypeScript, esbuild |
+| Containerization | Docker |
+| Package Management | npm |
 
-### Application Flow
+### Application Workflow
 
 1. **Learning Input:** The learner provides a topic or uploads relevant learning material.
 2. **Assessment Generation:** The backend communicates with Gemini to generate contextualized assessment questions.
-3. **Response Evaluation:** Learner responses are analyzed to identify knowledge gaps and misconceptions.
-4. **Adaptive Learning:** The adaptive learning workflow uses assessment insights to personalize subsequent learning activities.
-5. **Persistence:** Relevant learning-session information is stored in Firestore for continuity.
+3. **Response Evaluation:** Learner responses are analyzed to identify knowledge gaps and potential misconceptions.
+4. **Adaptive Learning:** Assessment insights guide subsequent learning activities and reassessment.
+5. **Data Management:** Learning-session information is managed through the application's data layer.
 
 ## 🧰 Getting Started
 
 ### Prerequisites
 
 - Node.js 22 or compatible runtime
-- Bun package manager
+- npm
 - Google Gemini API key
-- Firebase project with Firestore configured
 
 ### Installation
 
@@ -72,7 +72,7 @@ cd ConceptIQ
 Install dependencies:
 
 ```bash
-bun install
+npm install
 ```
 
 ### Environment Configuration
@@ -84,37 +84,69 @@ Configure the following environment variables:
 ```env
 PORT=3000
 NODE_ENV=development
-GEMINI_API_KEY=your_gemini_api_key
-FIREBASE_PROJECT_ID=your_firebase_project_id
-FIRESTORE_DATABASE_ID=your_firestore_database_id
-APP_URL=http://localhost:3000
+
+APP_URL=""
+
+GEMINI_API_KEY=""
+
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=20
+
+GOOGLE_CLOUD_PROJECT=""
+FIRESTORE_DATABASE_ID=""
 ```
 
-Keep all API keys and credentials private. Never commit your actual `.env` file to the repository.
+**Important:**
+- Keep API keys and credentials private.
+- Never commit your actual `.env` file.
+- Gemini API credentials must remain server-side.
+- For Google Cloud deployment, use Secret Manager to provide the Gemini API key.
+- Use Application Default Credentials (ADC) through the attached Google Cloud service account for Google Cloud services.
+
+### Development
+
+Start the development server:
+
+```bash
+npm run dev
+```
 
 ### Build
 
 Build the frontend and backend:
 
 ```bash
-bun run build
+npm run build
 ```
 
-### Run
+### Production
 
-Start the compiled backend:
+Start the compiled production server:
 
 ```bash
-node dist-server/server.js
+npm run start:prod
 ```
 
-Refer to the project configuration and environment setup for the appropriate development workflow.
+### Linting
+
+Run TypeScript checks:
+
+```bash
+npm run lint
+```
 
 ## ☁️ Deployment
 
-ConceptIQ is designed with Google Cloud Run as its target containerized deployment environment.
+ConceptIQ is designed for containerized deployment using **Google Cloud Run**.
 
-The application uses Firestore for persistent data storage and keeps Gemini API credentials on the server side rather than exposing them through the frontend.
+The deployment architecture includes:
+
+- Docker-based application packaging.
+- Google Cloud Run for container execution.
+- Secret Manager for securely injecting Gemini API credentials.
+- Google Cloud Application Default Credentials for accessing supported Google Cloud services.
+
+The backend is configured to serve the built frontend and handle production startup and graceful shutdown.
 
 ## 🎯 What Makes ConceptIQ Different?
 
@@ -135,6 +167,7 @@ Shortlisted for **Google DeepMind & Google Cloud's Gemini 4 Sprint**, where Conc
 - Expanded subject and content-format support.
 - Deeper progress tracking and learning insights.
 - Improved evaluation and adaptation strategies.
+- Enhanced persistent learner profiles and learning history.
 
 ## 👨‍💻 Author
 
